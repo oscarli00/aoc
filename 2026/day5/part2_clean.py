@@ -1,5 +1,4 @@
 from collections import deque
-from functools import partial
 
 if __name__ == "__main__":
     with open("input.txt") as f:
