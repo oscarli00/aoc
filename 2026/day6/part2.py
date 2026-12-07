@@ -1,7 +1,6 @@
 from collections import defaultdict, deque
 
 if __name__ == "__main__":
-    start = None
     adj = defaultdict(set)
     with open("input.txt") as f:
         for line in f.readlines():
@@ -33,14 +32,14 @@ if __name__ == "__main__":
 
     def getCandidates(coords, target):
         candidates = None
-        for k, v in coords.items():
-            d = dist[k][target]
+        for id, coord in coords.items():
+            d = dist[id][target]
             valid = set()
             for di in range(-d, d + 1):
                 rem = d - abs(di)
                 for dj in (rem, -rem):
                     assert abs(di) + abs(dj) == d
-                    valid.add((v[0] + di, v[1] + dj))
+                    valid.add((coord[0] + di, coord[1] + dj))
             candidates = valid if candidates is None else candidates & valid
         return list(candidates)
 

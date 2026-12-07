@@ -1,7 +1,6 @@
 from collections import defaultdict, deque
 
 if __name__ == "__main__":
-    start = None
     adj = defaultdict(set)
     with open("input.txt") as f:
         for line in f.readlines():
@@ -40,30 +39,10 @@ if __name__ == "__main__":
     for c in corners:
         bfs(c)
 
-    length = min(
-        dist[corners[0]][corners[1]],
-        dist[corners[0]][corners[2]],
-        dist[corners[0]][corners[3]],
-    )
-
-    mid = length // 2
-    edges = []
-    for k in adj.keys():
-        cc = []
-        for c in corners:
-            if dist[c][k] == mid:
-                cc.append(c)
-        if len(cc) == 2:
-            edges.append(k)
-    assert len(edges) == 4
-
-    for e in edges:
-        bfs(e)
-
     for k in adj.keys():
         success = True
-        for e in edges:
-            if dist[e][k] != mid:
+        for c in corners:
+            if dist[c][k] != dist[corners[0]][k]:
                 success = False
                 break
         if success:
