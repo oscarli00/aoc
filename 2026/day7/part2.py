@@ -1,95 +1,62 @@
 from collections import defaultdict
-import matplotlib.pyplot as plt
+
+import z3
 
 if __name__ == "__main__":
-    subjectCounts = defaultdict(set)
-    idToIns = defaultdict(list)
-
-    unsolved = set()
-
+    idToLines = defaultdict(set)
+    lineToIds = defaultdict(set)
     with open("input.txt") as f:
         for line in f.readlines():
             l = line.strip()
             ids = [l.split(" is ")[0]]
-            if "from" in l:
+            if "from " in l:
                 ids.append(l.split("from ")[1])
-            elif "between" in l:
+            elif "between " in l:
                 ids.extend([x for x in l.split("between ")[1].split(" and ")])
-
-            subjectCounts[l].update(ids)
+                
             for id in ids:
-                idToIns[id].append(l)
-                unsolved.add(id)
+                idToLines[id].add(l)
+                lineToIds[l].add(id)
 
-    solvable = []
-    for k, v in subjectCounts.items():
-        if len(v) == 1:
-            solvable.append(k)
+    relevantLines = set()
+    visitedIds = set()
 
-    visited = {}
-    TARGET = "TBC"
-    while TARGET not in visited:
-        if len(solvable) == 0:
-            unsolved -= visited.keys()
-            
-            #for v in visited.keys():
-            for l, ids in subjectCounts.items():
-                print(l,ids) if len(ids)>0 else None
-                # if len(ids) > 1:
-                #     for id in ids:
-                #         if id in visited:
-                #             print("wtf")
-        #   x,y = zip(*visited.values())
-        #   plt.scatter(x,y)
-        #   plt.show()
+    def dfs(id):
+        visitedIds.add(id)
+        for line in idToLines[id]:
+            relevantLines.add(line)
+            for next in lineToIds[line]:
+                if next not in visitedIds:
+                    dfs(next)
 
-        l = solvable.pop()
-        id, ins = l.strip().split(" is ")
-        if ins.startswith("at"):
-            x, y = [int(n) for n in ins[3:].split(",")]
-            visited[id] = (x, y)
-            known = id
-        elif ins.startswith("-") or ins.startswith("+"):
-            diff, c = ins.split(" from ")
-            if id not in visited:
-                cPos = visited[c]
-                dx, dy = [int(n) for n in diff.split(",")]
-                visited[id] = (cPos[0] + dx, cPos[1] + dy)
-                known = id
-            else:
-                assert c not in visited
-                idPos = visited[id]
-                dx, dy = [int(n) for n in diff.split(",")]
-                visited[c] = (idPos[0] - dx, idPos[1] - dy)
-                known = c
-        elif ins.startswith("between"):
-            a, b = ins[8:].split(" and ")
-            if id not in visited:
-                visited[id] = (
-                    (visited[a][0] + visited[b][0]) // 2,
-                    (visited[a][1] + visited[b][1]) // 2,
-                )
-                known = id
-            elif a not in visited:
-                visited[a] = (
-                    visited[id][0] * 2 - visited[b][0],
-                    visited[id][1] * 2 - visited[b][1],
-                )
-                known = a
-            elif b not in visited:
-                visited[b] = (
-                    visited[id][0] * 2 - visited[a][0],
-                    visited[id][1] * 2 - visited[a][1],
-                )
-                known = b
-            else:
-                raise Exception()
+    TARGET = "X"
+    dfs(TARGET)
+
+    s = z3.Solver()  # booooo
+    for l in relevantLines:
+        id = l.split(" is ")[0]
+        id_x, id_y = z3.Real(id + "_x"), z3.Real(id + "_y")
+        if "is at" in l:
+            coord = l.split(" is at ")[1]
+            x, y = [int(x) for x in coord.split(",")]
+            s.add(id_x == x)
+            s.add(id_y == y)
+        elif "from" in l:
+            diff, f = l.split(" is ")[1].split(" from ")
+            f_x, f_y = z3.Real(f + "_x"), z3.Real(f + "_y")
+            dx, dy = [int(n) for n in diff.split(",")]
+            s.add(id_x == f_x + dx)
+            s.add(id_y == f_y + dy)
+        elif "between" in l:
+            a, b = l.split(" between ")[1].split(" and ")
+            a_x, a_y = z3.Real(a + "_x"), z3.Real(a + "_y")
+            b_x, b_y = z3.Real(b + "_x"), z3.Real(b + "_y")
+            s.add(id_x * 2 == a_x + b_x)
+            s.add(id_y * 2 == a_y + b_y)
         else:
             raise Exception()
-        for l in idToIns[known]:
-            subjectCounts[l].remove(known)
-            if len(subjectCounts[l]) == 1:
-                solvable.append(l)
 
-    pos = visited[TARGET]
-    print(f"{pos[0]},{pos[1]}")
+    if s.check():
+        print(
+            f"{s.model().eval(z3.Real(TARGET+"_x"))},{s.model().eval(z3.Real(TARGET+"_y"))}"
+        )
