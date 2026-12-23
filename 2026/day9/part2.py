@@ -1,4 +1,8 @@
+import time
+
 if __name__ == "__main__":
+    start = time.perf_counter()
+
     grid = []
     with open("input.txt") as f:
         for l in f.readlines():
@@ -133,3 +137,5 @@ if __name__ == "__main__":
                 continue
             ans += TIMES[c] * (1 + i + 1000 * j)
     print(ans)
+    
+    print(f"Elapsed time: {time.perf_counter()-start:.3f} seconds")
