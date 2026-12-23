@@ -1,6 +1,3 @@
-from collections import deque
-import sys
-
 if __name__ == "__main__":
     grid = []
     with open("input.txt") as f:
@@ -8,91 +5,6 @@ if __name__ == "__main__":
             grid.append(list(l.strip()))
 
     DIRS = [(-1, 0), (0, 1), (1, 0), (0, -1)]
-
-    def isObstructed(start, target):
-        i, j = start
-        i2, j2 = target
-        if (
-            i2 < 0
-            or j2 < 0
-            or i2 >= len(grid)
-            or j2 >= len(grid[0])
-            or grid[i2][j2] == "#"
-        ):
-            return True
-        di, dj = i - i2, j - j2
-        if (di, dj) == (-1, 0):
-            return grid[i2][j2] in ("F", "-", "7")
-        if (di, dj) == (0, 1):
-            return grid[i2][j2] in ("7", "|", "J")
-        if (di, dj) == (1, 0):
-            return grid[i2][j2] in ("-", "J", "L")
-        if (di, dj) == (0, -1):
-            return grid[i2][j2] in ("F", "L", "|")
-
-    def isConnected(start, target):
-        i, j = start
-        i2, j2 = target
-        if (
-            i2 < 0
-            or j2 < 0
-            or i2 >= len(grid)
-            or j2 >= len(grid[0])
-            or grid[i2][j2] == "#"
-        ):
-            return False
-        di, dj = i - i2, j - j2
-        if (di, dj) == (-1, 0):
-            return grid[i2][j2] in ("L", "|", "J")
-        if (di, dj) == (0, 1):
-            return grid[i2][j2] in ("-", "F", "L")
-        if (di, dj) == (1, 0):
-            return grid[i2][j2] in ("7", "|", "F")
-        if (di, dj) == (0, -1):
-            return grid[i2][j2] in ("-", "J", "7")
-
-    while True:
-        updates = 0
-        next = []
-        for i in range(len(grid)):
-            next.append([])
-            for j in range(len(grid[0])):
-                c = grid[i][j]
-                if grid[i][j] == ".":
-                    obs = []
-                    conns = []
-                    for di, dj in DIRS:
-                        if isObstructed((i, j), (i + di, j + dj)):
-                            obs.append(0)
-                        else:
-                            obs.append(1)
-                        if isConnected((i, j), (i + di, j + dj)):
-                            conns.append(1)
-                        else:
-                            conns.append(0)
-
-                    for quad in [obs, conns]:
-                        if sum(quad) == 2:
-                            if quad[0] == 1 and quad[1] == 1:
-                                c = "L"
-                            if quad[0] == 1 and quad[2] == 1:
-                                c = "|"
-                            if quad[0] == 1 and quad[3] == 1:
-                                c = "J"
-                            if quad[1] == 1 and quad[2] == 1:
-                                c = "F"
-                            if quad[1] == 1 and quad[3] == 1:
-                                c = "-"
-                            if quad[2] == 1 and quad[3] == 1:
-                                c = "7"
-                            updates += 1
-                            break
-
-                next[i].append(c)
-
-        if updates == 0:
-            break
-        grid = next
 
     CONNECTED = {
         "|": [(-1, 0), (1, 0)],
@@ -103,107 +15,26 @@ if __name__ == "__main__":
         "J": [(-1, 0), (0, -1)],
     }
 
-    # parent = {}
-    # size = {}
-    # history = []  # Stack of (child, old_parent_size)
+    def oob(i, j):
+        return i < 0 or j < 0 or i >= len(grid) or j >= len(grid[0])
 
-    # def find(x):
-    #     parent.setdefault(x, x)
-    #     size.setdefault(x, 1)
-    #     while parent[x] != x:
-    #         x = parent[x]  # No path compression
-    #     return x
-
-    # def union(x, y):
-    #     root_x, root_y = find(x), find(y)
-    #     if root_x == root_y:
-    #         history.append(None)  # Record no-op for accurate undo
-    #         return False
-
-    #     # Attach smaller tree under larger tree
-    #     if size[root_x] < size[root_y]:
-    #         root_x, root_y = root_y, root_x
-
-    #     history.append((root_y, size[root_x]))
-    #     parent[root_y] = root_x
-    #     size[root_x] += size[root_y]
-    #     return True
-
-    # def undo():
-    #     record = history.pop()
-    #     if record is not None:
-    #         child, _ = record
-    #         size[parent[child]] -= size[child]
-    #         parent[child] = child
-
-    def dfs(current, target, visited):
-        if current == target:
-            return True
-        i, j = current
-        if (
-            i < 0
-            or i == len(grid)
-            or j < 0
-            or j == len(grid[0])
-            or grid[i][j] in (".", "#")
-        ):
+    def isConnected(start, target):
+        i, j = start
+        i2, j2 = target
+        if oob(i2, j2) or grid[i2][j2] == "#":
             return False
-        if current in visited:
-            return False
-        visited.add(current)
-        di1, dj1 = CONNECTED[grid[i][j]][0]
-        di2, dj2 = CONNECTED[grid[i][j]][1]
-        return dfs((i + di1, j + dj1), target, visited) or dfs(
-            (i + di2, j + dj2), target, visited
-        )
+        di, dj = i - i2, j - j2
+        if (di, dj) == (-1, 0):
+            return grid[i2][j2] in ("L", "|", "J")
+        if (di, dj) == (0, 1):
+            return grid[i2][j2] in ("-", "F", "L")
+        if (di, dj) == (1, 0):
+            return grid[i2][j2] in ("7", "|", "F")
+        if (di, dj) == (0, -1):
+            return grid[i2][j2] in ("-", "J", "7")
+        raise Exception()
 
-    def isLoop(start, target):
-        queue = deque()
-        visited = set()
-        queue.append(start)
-        # visited.add(start)
-        while len(queue) > 0:
-            curr = queue.popleft()
-            if curr == target:
-                return True
-            i, j = curr
-            if (
-                i < 0
-                or i == len(grid)
-                or j < 0
-                or j == len(grid[0])
-                or grid[i][j] in (".", "#")
-                or curr in visited
-            ):
-                continue
-            visited.add(curr)
-            di1, dj1 = CONNECTED[grid[i][j]][0]
-            di2, dj2 = CONNECTED[grid[i][j]][1]
-            queue.append((i + di1, j + dj1))
-            queue.append((i + di2, j + dj2))
-
-        return False
-
-    rem = 0
-    for i in range(len(grid)):
-        for j in range(len(grid[0])):
-            c = grid[i][j]
-            if c == ".":
-                rem += 1
-            # if c in ("|", "F", "7") and grid[i + 1][j] != ".":
-            #     union((i, j), (i + 1, j))
-            # if c in ("-", "F", "L") and grid[i][j + 1] != ".":
-            #     union((i, j), (i, j + 1))
-
-    def backtrack(x, rem):
-        while True:
-            i, j = x // len(grid[0]), x % len(grid[0])
-            if i == len(grid):
-                return True
-            if grid[i][j] == ".":
-                break
-            x += 1
-
+    def calculateValid(i, j, grid):
         valid = {"|", "-", "F", "7", "L", "J"}
         for di, dj in DIRS:
             i2, j2 = i + di, j + dj
@@ -223,32 +54,67 @@ if __name__ == "__main__":
                 if j2 < len(grid[0]) and grid[i][j2] in ("-", "F", "L"):
                     valid &= {"-", "J", "7"}
             if j2 > j:
-                if j2 == len(grid[0]) or grid[i][j2] in ("#", "|", "F", "L"):
+                if j2 == len(grid[0]) or grid[i][j2] in (
+                    "#",
+                    "|",
+                    "F",
+                    "L",
+                ):
                     valid &= {"|", "7", "J"}
                 if j2 < len(grid[0]) and grid[i][j2] in ("-", "7", "J"):
                     valid &= {"-", "F", "L"}
-        # print(i, j, valid) if i == 1 and j == 5 else None
+        return valid
 
-        assert grid[i][j] == "."
-        for v in valid:
-            di1, dj1 = CONNECTED[v][0]
-            di2, dj2 = CONNECTED[v][1]
-            if isLoop((i + di1, j + dj1), (i + di2, j + dj2)) and rem > 1:
-                continue
-            grid[i][j] = v
-            # union((i, j), (i + di1, j + dj1))
-            # union((i, j), (i + di2, j + dj2))
-            if backtrack(x + 1, rem - 1):
-                return True
-            grid[i][j] = "."
-            # undo()
-            # undo()
+    while True:
+        updates = 0
+        next = []
+        for i in range(len(grid)):
+            next.append([])
+            for j in range(len(grid[0])):
+                c = grid[i][j]
+                if c == ".":
+                    valid = calculateValid(i, j, grid)
+                    if len(valid) == 1:
+                        c = valid.pop()
+                        updates += 1
+                next[i].append(c)
 
-        # print(i, j)
-        return False
+        if updates == 0:
+            tunnels = {}
+            for i in range(len(grid)):
+                for j in range(len(grid[0])):
+                    if grid[i][j] != ".":
+                        continue
+                    for di, dj in DIRS:
+                        if (not oob(i + di, j + dj)) and isConnected(
+                            (i, j), (i + di, j + dj)
+                        ):
+                            ip, jp = i, j
+                            ic, jc = i + di, j + dj
+                            while grid[ic][jc] != ".":
+                                connection = CONNECTED[grid[ic][jc]].copy()
+                                connection.remove((ip - ic, jp - jc))
+                                ip, jp = ic, jc
+                                ic, jc = ic + connection[0][0], jc + connection[0][1]
+                            tunnels[(i, j)] = (ic, jc)
+                            break
 
-    sys.setrecursionlimit(5000)
-    assert backtrack(0, rem)
+            for k, v in tunnels.items():
+                i, j = k
+                ci, cj = v[0] - k[0], v[1] - k[1]
+                if (ci, cj) in DIRS:
+                    prev = grid[v[0]][v[1]]
+                    grid[v[0]][v[1]] = "#"
+                    valid = calculateValid(i, j, grid)
+                    if len(valid) == 1:
+                        updates += 1
+                        next[i][j] = valid.pop()
+                    grid[v[0]][v[1]] = prev
+
+            if updates == 0:
+                break
+
+        grid = next
 
     TIMES = {
         "|": 2,
@@ -260,11 +126,10 @@ if __name__ == "__main__":
     }
     ans = 0
     for i in range(len(grid)):
-        print("".join(grid[i]))
+        # print("".join(grid[i]))
         for j in range(len(grid[0])):
             c = grid[i][j]
             if c in (".", "#"):
                 continue
             ans += TIMES[c] * (1 + i + 1000 * j)
     print(ans)
-    # 7925609561 too low

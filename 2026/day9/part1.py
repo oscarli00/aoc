@@ -6,48 +6,6 @@ if __name__ == "__main__":
 
     DIRS = [(-1, 0), (0, 1), (1, 0), (0, -1)]
 
-    def isObstructed(start, target):
-        i, j = start
-        i2, j2 = target
-        if (
-            i2 < 0
-            or j2 < 0
-            or i2 >= len(grid)
-            or j2 >= len(grid[0])
-            or grid[i2][j2] == "#"
-        ):
-            return True
-        di, dj = i - i2, j - j2
-        if (di, dj) == (-1, 0):
-            return grid[i2][j2] in ("F", "-", "7")
-        if (di, dj) == (0, 1):
-            return grid[i2][j2] in ("7", "|", "J")
-        if (di, dj) == (1, 0):
-            return grid[i2][j2] in ("-", "J", "L")
-        if (di, dj) == (0, -1):
-            return grid[i2][j2] in ("F", "L", "|")
-
-    def isConnected(start, target):
-        i, j = start
-        i2, j2 = target
-        if (
-            i2 < 0
-            or j2 < 0
-            or i2 >= len(grid)
-            or j2 >= len(grid[0])
-            or grid[i2][j2] == "#"
-        ):
-            return False
-        di, dj = i - i2, j - j2
-        if (di, dj) == (-1, 0):
-            return grid[i2][j2] in ("L", "|", "J")
-        if (di, dj) == (0, 1):
-            return grid[i2][j2] in ("-", "F", "L")
-        if (di, dj) == (1, 0):
-            return grid[i2][j2] in ("7", "|", "F")
-        if (di, dj) == (0, -1):
-            return grid[i2][j2] in ("-", "J", "7")
-
     while True:
         updates = 0
         next = []
@@ -56,35 +14,38 @@ if __name__ == "__main__":
             for j in range(len(grid[0])):
                 c = grid[i][j]
                 if grid[i][j] == ".":
-                    obs = []
-                    conns = []
+                    valid = {"|", "-", "F", "7", "L", "J"}
                     for di, dj in DIRS:
-                        if isObstructed((i, j), (i + di, j + dj)):
-                            obs.append(0)
-                        else:
-                            obs.append(1)
-                        if isConnected((i, j), (i + di, j + dj)):
-                            conns.append(1)
-                        else:
-                            conns.append(0)
+                        i2, j2 = i + di, j + dj
+                        if i2 < i:
+                            if i2 < 0 or grid[i2][j] in ("#", "-", "L", "J"):
+                                valid &= {"-", "F", "7"}
+                            if i2 >= 0 and grid[i2][j] in ("|", "F", "7"):
+                                valid &= {"|", "L", "J"}
+                        if i2 > i:
+                            if i2 == len(grid) or grid[i2][j] in ("#", "-", "F", "7"):
+                                valid &= {"-", "L", "J"}
+                            if i2 < len(grid) and grid[i2][j] in ("|", "L", "J"):
+                                valid &= {"|", "F", "7"}
+                        if j2 < j:
+                            if j2 < 0 or grid[i][j2] in ("#", "|", "J", "7"):
+                                valid &= {"|", "F", "L"}
+                            if j2 < len(grid[0]) and grid[i][j2] in ("-", "F", "L"):
+                                valid &= {"-", "J", "7"}
+                        if j2 > j:
+                            if j2 == len(grid[0]) or grid[i][j2] in (
+                                "#",
+                                "|",
+                                "F",
+                                "L",
+                            ):
+                                valid &= {"|", "7", "J"}
+                            if j2 < len(grid[0]) and grid[i][j2] in ("-", "7", "J"):
+                                valid &= {"-", "F", "L"}
 
-                    for quad in [obs, conns]:
-                        if sum(quad) == 2:
-                            if quad[0] == 1 and quad[1] == 1:
-                                c = "L"
-                            if quad[0] == 1 and quad[2] == 1:
-                                c = "|"
-                            if quad[0] == 1 and quad[3] == 1:
-                                c = "J"
-                            if quad[1] == 1 and quad[2] == 1:
-                                c = "F"
-                            if quad[1] == 1 and quad[3] == 1:
-                                c = "-"
-                            if quad[2] == 1 and quad[3] == 1:
-                                c = "7"
-                            updates += 1
-                            break
-
+                    if len(valid) == 1:
+                        c = valid.pop()
+                        updates += 1
                 next[i].append(c)
 
         if updates == 0:
