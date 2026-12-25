@@ -1,5 +1,3 @@
-from time import sleep
-
 if __name__ == "__main__":
 
     lines = []
@@ -29,24 +27,12 @@ if __name__ == "__main__":
         if rhs.startswith("acc"):
             if "if" in rhs:
                 add = int(rhs.split(" if")[0].split("+ ")[1])
-                # candidate = c - add
                 cond = rhs.split("if ")[1]
                 comp = (
                     int(cond.split("> ")[1])
                     if ">" in cond
                     else int(cond.split("< ")[1])
                 )
-                # if (">" in cond and c > comp+add) or (
-                #     "<" in cond and c < comp+add)
-                # ):
-                #     # apply this to the whole range of numbers which satisfy c
-                #     next.add(c-add)
-                # if (">" in cond and c <= comp) or (
-                #     "<" in cond and c >= comp
-                # ):
-                #     # apply this to the whole range of numbers which satisfy c
-                #     next.add(c)
-
                 if ">" in cond:
                     for r in curr:
                         if r[1] > comp + add:
@@ -60,27 +46,18 @@ if __name__ == "__main__":
                         if r[1] >= comp:
                             next.append((max(r[0], comp), r[1]))
             else:
-                # apply this to the whole range
                 add = int(rhs.split("+ ")[1])
                 for r in curr:
                     next.append((r[0] - add, r[1] - add))
         else:
             if "if" in rhs:
                 sub = int(rhs.split(" if")[0].split(" - acc")[0])
-                # candidate = sub - c
                 cond = rhs.split("if ")[1]
                 comp = (
                     int(cond.split("> ")[1])
                     if ">" in cond
                     else int(cond.split("< ")[1])
                 )
-                # if (">" in cond and sub - comp > c) or ("<" in cond and sub - comp < c):
-                #     # apply this to the whole range of numbers which satisfy c
-                #     next.add(sub - c)
-                # if (">" in cond and c <= comp) or ("<" in cond and c >= comp):
-                #     # apply this to the whole range of numbers which satisfy c
-                #     next.add(c)
-
                 if ">" in cond:
                     for r in curr:
                         if r[0] < sub - comp:
@@ -93,9 +70,7 @@ if __name__ == "__main__":
                             next.append((sub - (r[1]), sub - max(r[0], sub - comp + 1)))
                         if r[1] >= comp:
                             next.append((max(r[0], comp), r[1]))
-
             else:
-                # apply this to the whole range
                 sub = int(rhs.split(" - acc")[0])
                 for r in curr:
                     next.append((sub - r[1], sub - r[0]))
