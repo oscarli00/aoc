@@ -95,17 +95,7 @@ if __name__ == "__main__":
                 )
 
             for di, dj in DIRS:
-                if (
-                    oob(i + di, j + dj)
-                    or (
-                        (i, j),
-                        (
-                            i + di,
-                            j + dj,
-                        ),
-                    )
-                    in visited
-                ):
+                if oob(i + di, j + dj) or ((i, j), (i + di, j + dj)) in visited:
                     continue
                 visited.add(((i, j), (i + di, j + dj)))
                 md = 1 + recursive_dist(
